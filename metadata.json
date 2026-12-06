@@ -1,0 +1,7 @@
+{
+  "uuid": "spotify-adblock@local",
+  "name": "Spotify AdBlock",
+  "description": "Rootless controls for Spotify Flatpak and a locally compiled ad-blocking backend.",
+  "shell-version": ["42"],
+  "version": 1
+}
