@@ -13,7 +13,10 @@ if [[ $# -eq 1 ]]; then
     [[ -r "$repo/target/release/libspotifyadblock.so" && -r "$repo/config.toml" ]] || { echo 'Compiled library or config missing in repository.' >&2; exit 1; }
     mkdir -p "$backend"
     install -m 644 "$repo/target/release/libspotifyadblock.so" "$backend/libspotifyadblock.so"
-    if [[ ! -f "$backend/config.toml" ]]; then install -m 644 "$repo/config.toml" "$backend/config.toml"; fi
+    if [[ -f "$backend/config.toml" ]]; then
+	cp "$backend/config.toml" "$backend/config.toml.bak"
+    fi
+    install -m 644 "$repo/config.toml" "$backend/config.toml"
 fi
 [[ -r "$backend/libspotifyadblock.so" && -r "$backend/config.toml" ]] || { echo "Backend not found in $backend. Pass the compiled repository path." >&2; exit 1; }
 if [[ "$here" != "$dest" ]]; then
