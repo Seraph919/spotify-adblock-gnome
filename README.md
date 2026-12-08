@@ -199,20 +199,51 @@ The extension, preferences and log paths respect the corresponding XDG environme
 
 ## Compatibility
 
-| Component | Version |
+| Component | Supported version |
 |---|---|
 | GNOME Shell | 42 |
 | Architecture | x86_64 |
-| Spotify | 1.2.95.453 |
-| Flatpak runtime | Freedesktop 25.08 |
+| Spotify Flatpak | 1.2.95.453 |
+| Flatpak runtime | Freedesktop 25.08 (tested) |
 | Ad-blocking backend | v1.1.1 |
 
-The locally compiled backend has been tested against the Spotify configuration listed above.
+### Version protection
 
-Compatibility with newer Spotify versions, other GNOME versions and other installation methods is not guaranteed. The complete extension and precompiled installation workflow still require live testing.
+The extension checks the installed Spotify version before injecting the ad-blocking library.
+
+If an untested version is detected:
+
+- A desktop notification is displayed, if supported.
+- Spotify launches without ad blocking.
+- The user's saved ad-blocking preference is preserved.
+
+Spotify updates are not automatically disabled.
+
+Newer or older Spotify versions may be incompatible with the upstream backend.
 
 ## Troubleshooting
+### Spotify does not launch through the extension
 
+Check your installed Spotify version:
+
+```bash
+flatpak info --show-version com.spotify.Client
+```
+
+The confirmed working version is `1.2.95.453`.
+
+Spotify updates may introduce incompatibilities with the ad-blocking backend.
+
+Check the launch logs:
+
+```bash
+tail -f ~/.cache/spotify-adblock-gnome/spotify.log
+```
+### Ad blocking is enabled but advertisements still appear
+
+The installed Spotify version may be unsupported. The extension automatically falls back to normal Spotify in this case.
+
+The toggle represents the saved user preference, not necessarily the actual running mode.
 ### Extension does not appear
 
 Reload GNOME Shell or enable the extension manually:

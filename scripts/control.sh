@@ -4,6 +4,8 @@ app=com.spotify.Client
 state_dir="${XDG_CONFIG_HOME:-$HOME/.config}/spotify-adblock-gnome"
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/spotify-adblock-gnome"
 backend="$HOME/.var/app/$app/config/spotify-adblock"
+app=com.spotify.Client
+SUPPORTED_VERSION="1.2.95.453"
 mkdir -p "$state_dir" "$cache_dir"
 mode() { if [[ -f "$state_dir/mode" ]] && [[ $(cat "$state_dir/mode") == off ]]; then echo off; else echo on; fi; }
 ready() { [[ -r "$backend/libspotifyadblock.so" && -r "$backend/config.toml" ]]; }
@@ -18,24 +20,50 @@ stop() {
 }
 launch() {
     local selected="${1:-$(mode)}"
-    if [[ "$selected" == on ]] && ! ready; then
-        echo 'Backend missing. Run install.sh with the compiled repository path.' >&2; return 1
-    fi
+    local current_version
+
     if running; then return 0; fi
+
+    # Check Spotify version compatibility.
+    if [[ "$selected" == on ]]; then
+        current_version=$(flatpak info --show-version "$app")
+
+        if [[ "$current_version" != "$SUPPORTED_VERSION" &&
+              "$current_version" != "$SUPPORTED_VERSION".* ]]; then
+
+            echo "Unsupported Spotify version: $current_version" >&2
+
+            notify-send "Spotify AdBlock" \
+                "Unsupported version: $current_version. Launching without ad blocking." \
+                2>/dev/null || true
+
+            selected=off
+        fi
+    fi
+
+    # Check backend availability.
+    if [[ "$selected" == on ]] && ! ready; then
+        echo 'Backend missing. Run make install.' >&2
+        return 1
+    fi
+
     if [[ "$selected" == on ]]; then
         nohup flatpak run --command=sh "$app" -c '
             export LD_PRELOAD="$XDG_CONFIG_HOME/spotify-adblock/libspotifyadblock.so${LD_PRELOAD:+:$LD_PRELOAD}"
             exec /app/bin/spotify --audio-api=pulseaudio
         ' 9>&- </dev/null >"$cache_dir/spotify.log" 2>&1 &
     else
-        nohup flatpak run "$app" --audio-api=pulseaudio 9>&- </dev/null >"$cache_dir/spotify.log" 2>&1 &
+        nohup flatpak run "$app" --audio-api=pulseaudio \
+            9>&- </dev/null >"$cache_dir/spotify.log" 2>&1 &
     fi
-    # The upstream launcher may return before its child exits. Check the sandbox, not the launcher PID.
+
     for ((i=0;i<30;i++)); do
         if running; then return 0; fi
         sleep 0.2
     done
-    echo "Spotify did not start. Check $cache_dir/spotify.log" >&2; return 1
+
+    echo "Spotify did not start. Check $cache_dir/spotify.log" >&2
+    return 1
 }
 command -v flatpak >/dev/null || { echo 'Flatpak not found.' >&2; exit 1; }
 case "${1:-status}" in
